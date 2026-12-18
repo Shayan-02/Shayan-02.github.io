@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { SoftwareRenderer } from './software.js';
 
 const W=0xeee7d6,INK=0x272721,CHAR=0x3c3b35,METAL=0x68665c,ORANGE=0xf08b39,AGED=0x9b7856,PAPER=0xe6d7b6,STEEL=0x91938d,BLACK=0x1e201e;
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
@@ -6,7 +7,7 @@ const palette=[0xeb813b,0xb6a08b,0x6d9187,0xc0ad76,0x8795a0,0x917a70,0xd3c0a0,0x
 const labels=['Python','Rust','Go','JavaScript','C++','Dart','SQL'];
 const chipColors=[0xcfb569,0xcc6c34,0x7daba5,0xd4ac51,0x7394a7,0x7c9fa1,0xa48c71];
 export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,reduced=false}){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ let renderer;try { const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(gl)renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,powerPreference:'high-performance'}); } catch{} if(!renderer)renderer=new SoftwareRenderer(canvas);
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65)); renderer.outputColorSpace=T.SRGBColorSpace; renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  const scene=new T.Scene();scene.background=new T.Color(0x282824);scene.fog=new T.Fog(0x282824,45,95);
@@ -14,7 +15,7 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
  let dark=true,active=0,orbit=0,elevOffset=0,zoom=1,viewChanged=true,suspended=false,w=1,h=1,mobile=false;
  const hemisphere=new T.HemisphereLight(0xffeed9,0x676661,2.2);scene.add(hemisphere);
  const ambient=new T.AmbientLight(0xffffff,.25);scene.add(ambient);
- const key=new T.DirectionalLight(0xffe6c6,3.8);key.position.set(-11,24,17);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-17;key.shadow.camera.right=17;key.shadow.camera.top=20;key.shadow.camera.bottom=-20;key.shadow.camera.near=1;key.shadow.camera.far=60;key.shadow.normalBias=.035;key.shadow.bias=-.0002;key.shadow.radius=3;scene.add(key);
+ const key=new T.DirectionalLight(0xffe6c6,3.8);key.position.set(-11,24,17);key.castShadow=true;key.shadow.mapSize.set(window.innerWidth<=880?1024:2048,window.innerWidth<=880?1024:2048);key.shadow.camera.left=-17;key.shadow.camera.right=17;key.shadow.camera.top=20;key.shadow.camera.bottom=-20;key.shadow.camera.near=1;key.shadow.camera.far=60;key.shadow.normalBias=.035;key.shadow.bias=-.0002;key.shadow.radius=3;scene.add(key);
  const fill=new T.DirectionalLight(0xc8d4e0,1.25);fill.position.set(13,10,-10);scene.add(fill);
  let floorMat;const matCache=new Map(),geoCache=new Map(),interactive=[],tagTargets=[],actionRoots=[];
  const mat=(color,rough=.72,metal=.08,extra={})=>{const key=[color,rough,metal,JSON.stringify(extra)].join('|');if(!matCache.has(key))matCache.set(key,new T.MeshStandardMaterial({color,roughness:rough,metalness:metal,...extra}));return matCache.get(key)};
@@ -188,7 +189,7 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
      batch.meshes.forEach(o=>o.removeFromParent());const composed=new T.Mesh(geometry,batch.material);composed.castShadow=batch.cast;composed.receiveShadow=true;batch.owner.add(composed);
    }
  }
- batchStatic();
+ if(!renderer.isSoftwareRenderer)batchStatic();
  // Runtime scene controls.
  const focus=[v(0,.35,0),v(-7.5,.97,-4),v(0,.85,-4),v(7.5,1.05,-4),v(-7.5,1.45,4),v(0,1.35,4),v(7.5,1.1,4)];
  const distance=[31.2,10.5,10.4,10.4,10.8,10.3,10.1],theta=[.57,.57,.40,.47,.52,.45,.53],elev=[.66,.58,.83,.65,.52,.49,.57];
@@ -238,7 +239,7 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
  renderer.render(scene,camera);if(first){first=false;onReady?.()}return !cameraStill||!!job||skillQueue.length>0||scatterTime>=0||!!netJob||dir.length()>.04||barItems.some(it=>Math.abs(it.height-it.target)>.01)
  }
  resize();const ro=new ResizeObserver(resize);ro.observe(canvas);
- const api={setStage,resetSkills,selectSkill,selectNetwork,setReport,chooseBar,chooseBook,theme,resize,hit,projectTag,tagTargets,render,zoomBy,resetView,orbitBy,suspend:v=>{suspended=v;viewChanged=true},getInfo:()=>({revision:T.REVISION,objects:scene.children.length,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls,stage:active,tokens:tokens.filter(x=>x.visible).length,collected:skillDone.size}),setReduced:x=>{reduced=x}};
+ const api={setStage,resetSkills,selectSkill,selectNetwork,setReport,chooseBar,chooseBook,theme,resize,hit,projectTag,tagTargets,render,zoomBy,resetView,orbitBy,suspend:v=>{suspended=v;viewChanged=true},getInfo:()=>({revision:T.REVISION,backend:renderer.isSoftwareRenderer?'software':'webgl2',objects:scene.children.length,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls,stage:active,tokens:tokens.filter(x=>x.visible).length,collected:skillDone.size}),setReduced:x=>{reduced=x}};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();suspended=true;onAction?.({type:'contextlost'})});
  return api;
 }
