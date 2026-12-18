@@ -2,8 +2,8 @@
 @font-face{font-family:Vazirmatn;src:url(vazirmatn.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
 :root{--bg:#edf2fa;--ink:#131937;--muted:#52617d;--line:#c8d3e6;--accent:#5156c8;--orange:#ff7959;--soft:#e0e8f5;--black:#0d122c;--white:#f5f8ff;--mint:#63e6c6;--violet:#a99bff;--blue:#77a9ff;--gutter:clamp(20px,4.6vw,76px);--header:72px}
 :root[data-theme=dark]{--bg:#0b0f23;--ink:#f4f6ff;--muted:#a9b5d4;--line:#2a3559;--accent:#a99bff;--soft:#141d3a;--orange:#ff7959}
-body[dir=rtl],body[dir=rtl] h1,body[dir=rtl] h2,body[dir=rtl] h3,[dir=rtl] .role,[dir=rtl] .contact-label,body[dir=rtl] .hero-role{font-family:Vazirmatn,Arial,sans-serif}
-body[dir=rtl] h1,body[dir=rtl] h2,body[dir=rtl] h3{letter-spacing:0;line-height:1.28}
+html[lang=fa] body,html[lang=fa] body h1,html[lang=fa] body h2,html[lang=fa] body h3,[dir=rtl] .role,[dir=rtl] .contact-label,html[lang=fa] body .hero-role{font-family:Vazirmatn,Arial,sans-serif}
+html[lang=fa] body h1,html[lang=fa] body h2,html[lang=fa] body h3{letter-spacing:0;line-height:1.28}
 .header{background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);border-bottom-color:var(--line)}
 .brand{font-size:15px;letter-spacing:-.25px}.mark i{background:var(--orange)}.brand-dot{color:var(--orange)}
 .nav a:hover,.nav a[aria-current]{color:var(--accent)}.nav a::after{background:var(--orange)}
@@ -45,3 +45,6 @@ body[dir=rtl] h1,body[dir=rtl] h2,body[dir=rtl] h3{letter-spacing:0;line-height:
 @media(prefers-reduced-motion:reduce){.core-frame img,.orbit-chip,.pulse-dot,.chart-track i{animation:none!important;transition:none!important}}
 
 [data-ring-value]{font-size:clamp(20px,2.4vw,32px)!important}
+
+html[lang=fa] body,html[lang=fa] button,html[lang=fa] input,html[lang=fa] select,html[lang=fa] textarea{font-family:Vazirmatn,Arial,sans-serif}
+html[lang=fa] .brand,html[lang=fa] .band-items,html[lang=fa] .hero-social{font-family:Display,Arial,sans-serif}
