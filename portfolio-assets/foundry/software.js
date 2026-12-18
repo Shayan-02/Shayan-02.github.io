@@ -55,6 +55,9 @@ export class SoftwareRenderer{
   const wp=camera.getWorldPosition(v());
   scene.traverseVisible(o=>{if(!o.isMesh||!o.geometry||Array.isArray(o.material))return;const m=o.material,g=o.geometry;if(m.opacity===0)return;if(g.type==='PlaneGeometry'&&g.parameters.width>100)return;const shape=makeShape(g);
     const world=shape.vs.map(p=>p.clone().applyMatrix4(o.matrixWorld));
+    const maxY=Math.max(...world.map(p=>p.y)),minY=Math.min(...world.map(p=>p.y)),maxZ=Math.max(...world.map(p=>p.z)),minZ=Math.min(...world.map(p=>p.z)),xspan=Math.max(...world.map(p=>p.x))-Math.min(...world.map(p=>p.x)),zspan=maxZ-minZ;
+    // Architectural depth layers keep the continuous floor and back wall behind the small workstations.
+    let layer=5;if(maxY<.056)layer=0;else if(maxY<.113)layer=1;else if(maxY<.235)layer=2;else if(maxZ<-7.05&&minZ<-7.1)layer=3;
     const cameraPos=world.map(p=>p.clone().applyMatrix4(camera.matrixWorldInverse));
     const scr=cameraPos.map(p=>{const d=-p.z,c=p.clone().applyMatrix4(camera.projectionMatrix);return {x:(c.x*.5+.5)*W,y:(.5-c.y*.5)*H,d}});
     if(scr.every(p=>p.d<.08)||scr.every(p=>p.x<0)||scr.every(p=>p.x>W)||scr.every(p=>p.y<0)||scr.every(p=>p.y>H))return;
@@ -66,11 +69,12 @@ export class SoftwareRenderer{
       if(!double&&area>0)continue;
       const br=m.isMeshBasicMaterial?1:.64+.61*Math.max(0,normal.dot(light))+.11*Math.max(0,normal.y);
       const depth=points.reduce((s,p)=>s+p.d,0)/points.length;
+      const faceLayer=layer===5&&normal.y>.65&&maxY-minY<.45&&(xspan>2.0||zspan>2.0)?4:layer;
       const image=shape.plane&&m.map?.image&&points.length===4?m.map.image:null;
-      faces.push({points,depth,fill:color(m,br),image,opacity:m.opacity??1,plane:shape.plane})
+      faces.push({points,depth,layer:faceLayer,fill:color(m,br),image,opacity:m.opacity??1,plane:shape.plane})
     }
   });
-  faces.sort((a,b)=>b.depth-a.depth);
+  faces.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
   let count=0;for(const f of faces){if(f.image){const [a,b,c,d]=f.points,img=f.image,iw=img.width,ih=img.height;if(iw&&ih){triangleTexture(ctx,img,a,b,c,[0,ih],[iw,ih],[iw,0]);triangleTexture(ctx,img,a,c,d,[0,ih],[iw,0],[0,0]);count+=2}}else{ctx.globalAlpha=f.opacity;path(ctx,f.points);ctx.fillStyle=f.fill;ctx.fill();ctx.strokeStyle=f.fill;ctx.lineWidth=.55;ctx.stroke();ctx.globalAlpha=1;count+=1}}
   this.info.render.calls=count;this.info.render.triangles=faces.reduce((s,f)=>s+f.points.length-2,0);
  }

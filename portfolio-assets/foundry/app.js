@@ -32,7 +32,7 @@ function watchScroll(){const mobile=innerWidth<=880;const y=mobile&&!lite?innerH
 function go(i){i=validKey(i);const target=sections[i];setActive(i);if(history.replaceState)history.replaceState(null,'','#'+cfg.ids[i]);const top=target.getBoundingClientRect().top+scrollY-(innerWidth<=880&&!lite?document.querySelector('.world').getBoundingClientRect().bottom:0);window.scrollTo({top:Math.max(0,top),behavior:reduced.matches?'auto':'smooth'});q('.chapter-nav').classList.remove('open');q('[data-menu]').setAttribute('aria-expanded','false');schedule()}
 let scrollTimer=0;window.addEventListener('scroll',()=>{if(!scrollTimer)scrollTimer=requestAnimationFrame(()=>{scrollTimer=0;watchScroll()})},{passive:true});
 window.addEventListener('resize',()=>{world?.resize();watchScroll();schedule()},{passive:true});
-window.addEventListener('hashchange',()=>{const i=cfg.ids.indexOf(location.hash.slice(1));if(i>=0)go(i)});
+const legacyHashes={top:'welcome',start:'welcome',about:'teaching',expertise:'skills',learning:'teaching',credentials:'contact'};const hashStage=()=>cfg.ids.indexOf(legacyHashes[location.hash.slice(1)]||location.hash.slice(1));window.addEventListener('hashchange',()=>{const i=hashStage();if(i>=0)go(i)});
 qa('[data-station]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(Number(a.dataset.station))}));
 q('[data-prev]').addEventListener('click',e=>{e.preventDefault();go(active-1)});q('[data-next]').addEventListener('click',e=>{e.preventDefault();go(active+1)});
 q('[data-menu]').addEventListener('click',()=>{const open=q('.chapter-nav').classList.toggle('open');q('[data-menu]').setAttribute('aria-expanded',String(open))});
@@ -74,4 +74,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnim
 reduced.addEventListener('change',()=>{world?.setReduced(reduced.matches);schedule()});
 async function initWorld(){if(world)return;try{const {createWorld}=await import('./world.js');world=createWorld({canvas,fa,names:cfg.names,reduced:reduced.matches,onAction,onSkill:statusSkill,onNetwork:statusNetwork,onReady:()=>{q('[data-world-load]').hidden=true;canvas.dataset.ready='true'}});world.theme(document.documentElement.dataset.theme!=='light');world.setStage(active);if(currentRows.length)world.setReport(currentRows);if(book>=0)world.chooseBook(book);canvas.dataset.engine='three.js-r'+world.getInfo().revision;canvas.dataset.backend=world.getInfo().backend;window.addEventListener('resize',()=>schedule());schedule();}
  catch(err){console.error('3D initialization:',err);q('[data-world-load]').textContent=t('WebGL unavailable. Showing the text version.','WebGL در دسترس نیست؛ نسخه متنی نمایش داده می‌شود.');setLite(true,true)}}
-statusSkill({done:[],busy:-1});watchScroll();loadReports();initWorld();
+statusSkill({done:[],busy:-1});watchScroll();const initial=hashStage();if(initial>0)requestAnimationFrame(()=>go(initial));loadReports();initWorld();

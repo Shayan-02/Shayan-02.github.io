@@ -52,7 +52,7 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
  for(let x of [-3.75,3.75]){box(base,x,.075,0,.30,.03,14.4,0x403f35,.02,false);for(let z=-6;z<7;z+=.55)box(base,x,.103,z,.16,.012,.26,(Math.round(z*4)%2===0)?0xaa773f:0x363830,0,false)}
  // Back wall, side end posts, high windows, pipes and shelves.
  const wall=group(base,0,0,-7.47);
- box(wall,0,.25,0,23.1,.5,.21,0x39372f,.05);box(wall,0,1.73,0,23.1,2.49,.20,0x57534a,.06);
+ for(let j=0;j<7;j++){const x=-9.9+j*3.3;box(wall,x,.25,0,3.3,.5,.21,0x39372f,.025);box(wall,x,1.73,0,3.3,2.49,.20,0x57534a,.035)}
  for(let k=0;k<7;k++){const x=-9.75+k*3.25;box(wall,x,1.94,.13,2.88,1.56,.095,0x242922,.035);box(wall,x,1.94,.187,2.68,1.38,.025,0x99978c,0);box(wall,x,1.94,.206,2.56,1.28,.018,mat(0x8c9391,.38,.2),0,false);box(wall,x,1.94,.23,.055,1.28,.04,CHAR,0,false);box(wall,x,1.94,.23,2.56,.04,.04,CHAR,0,false);box(wall,x,1.17,.23,2.89,.12,.23,AGED,.012);box(wall,x-1.6,1.74,.07,.11,2.4,.25,CHAR,.01)}
  for(let x of [-11.4,11.4]){box(base,x,1.52,-6.9,.26,3.0,.34,CHAR,.045);box(base,x,.16,-6.9,.58,.28,.62,0x9c6a3e,.04);box(base,x,.25,1.3,.13,.5,10.5,0x454239,.035);box(base,x,.54,1.3,.24,.08,10.4,METAL,.02)}
  pipe(base,[[-11.15,2.8,-7.25],[-7,2.8,-7.25],[0,2.8,-7.25],[7,2.8,-7.25],[11.12,2.8,-7.25]],.075,ORANGE,24);
@@ -104,7 +104,7 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
  for(let j=0;j<3;j++){cyl(machine,-.36+j*.36,.76,.69,.055,.04,j===1?ORANGE:STEEL).rotation.x=Math.PI/2;box(machine,-.36+j*.36,.53,.69,.18,.02,.025,0xb6b8a4,.005,false)}
  const conduit=pipe(skill,[[-2.45,1.32,-1.54],[-2.45,1.32,-.55],[-2.32,1.05,.10]],.14,0x8d806b,16);
  const skillAnchor=v(0,0,-4),scatterRel=[[-2.62,.24,.98],[-1.28,.24,1.97],[-.12,.24,.70],[1.22,.24,1.81],[2.65,.24,.92],[-.45,.24,2.64],[2.42,.24,2.40]];
- function makeChip(i){const g=group(scene);const c=chipColors[i];box(g,0,0,0,.62,.24,.64,mat(c,.65,.15),.055);box(g,0,.133,0,.51,.035,.52,0x3e4037,.02);badge(g,labels[i],0,.153,0,.49,.45,{bg:'#3e4037',fg:'#f4e7d0',accent:'#f3a156',horizontal:true,size:labels[i].length>5?70:100});
+ function makeChip(i){const g=group(scene);const c=chipColors[i];box(g,0,0,0,.62,.24,.64,mat(c,.65,.15),.055);box(g,0,.133,0,.51,.035,.52,0x3e4037,.02);badge(g,labels[i],0,.153,0,.49,.45,{bg:'#3e4037',fg:'#f4e7d0',accent:'#f3a156',horizontal:true,size:labels[i].length>5?170:270});
  for(let n=0;n<5;n++)for(const side of [-1,1])box(g,side*.34,-.037,-.23+n*.115,.09,.045,.045,mat(0xd0b27a,.37,.45),.006,false);return pick(g,{type:'skill',id:i,label:labels[i]})}
  for(let i=0;i<7;i++){const g=makeChip(i);g.position.copy(v(-2.45,1.70,-5.54));g.visible=false;tokens.push(g);scatter.push(v(scatterRel[i][0],scatterRel[i][1]+.10,scatterRel[i][2]-4));home.push(v(-2.45,1.65+i*.04,-5.54))}
  pick(skill,{type:'station',id:2,label:fa?'میز مهارت‌ها':'Skill bench'});
@@ -192,12 +192,23 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
  if(!renderer.isSoftwareRenderer)batchStatic();
  // Runtime scene controls.
  const focus=[v(0,.35,0),v(-7.5,.97,-4),v(0,.85,-4),v(7.5,1.05,-4),v(-7.5,1.45,4),v(0,1.35,4),v(7.5,1.1,4)];
- const distance=[31.2,10.5,10.4,10.4,10.8,10.3,10.1],theta=[.57,.57,.40,.47,.52,.45,.53],elev=[.66,.58,.83,.65,.52,.49,.57];
+ const distance=[36.5,11.8,12.0,11.7,12.0,11.5,11.4],theta=[.57,.57,.40,.47,.52,.45,.53],elev=[.70,.58,.76,.65,.58,.55,.57];
  const robotDest=[v(-.2,.1,.1),v(-7.5,.1,-1.5),v(.25,.1,-1.45),v(7.5,.1,-1.3),v(-7.5,.1,6.5),v(0,.1,6.50),v(7.5,.1,6.45)];
- let currentTarget=focus[0].clone(),currentDist=distance[0],currentTheta=theta[0],currentElev=elev[0],robotGoal=robotDest[0].clone(),robotDir=0,animTime=0,first=true,
+ let currentTarget=focus[0].clone(),currentDist=distance[0],currentTheta=theta[0],currentElev=elev[0],robotGoal=robotDest[0].clone(),robotRoute=[],robotDir=0,animTime=0,first=true,
  scatterTime=-1,hasScatter=false,skillDone=new Set(),skillQueue=[],job=null,netJob=null,selectedBar=-1,selectedBook=-1;
- function setStage(s){if(s===active)return;active=s;orbit=0;elevOffset=0;zoom=1;if(!job)robotGoal.copy(robotDest[s]);if(s===2&&!hasScatter)resetSkills();viewChanged=true}
- function resetSkills(){skillDone.clear();skillQueue=[];job=null;hasScatter=true;scatterTime=0;tokens.forEach((g,i)=>{g.visible=true;g.position.copy(home[i]);g.rotation.set(0,0,0)});onSkill({done:[],busy:-1,scattering:true});viewChanged=true}
+ function travelTo(s){
+   robotRoute=[];
+   const target=robotDest[s].clone(),from=robot.position.clone();
+   // Exit through the central aisle. Front bays use the side lane to avoid furniture.
+   const lane=x=>x<-3.7?-3.75:x>3.7?3.75:3.75;
+   if(from.z>2.5){robotRoute.push(v(from.x,.1,7.05),v(lane(from.x),.1,7.05),v(lane(from.x),.1,0));}
+   else robotRoute.push(v(from.x,.1,0));
+   if(target.z>2.5){robotRoute.push(v(lane(target.x),.1,0),v(lane(target.x),.1,7.05),v(target.x,.1,7.05));}
+   else robotRoute.push(v(target.x,.1,0));
+   robotRoute.push(target);robotGoal.copy(robotRoute.shift())
+ }
+ function setStage(s){if(s===active)return;active=s;orbit=0;elevOffset=0;zoom=1;if(!job)travelTo(s);if(s===2&&!hasScatter)resetSkills();viewChanged=true}
+ function resetSkills(){skillDone.clear();skillQueue=[];job=null;robotRoute=[];hasScatter=true;scatterTime=0;tokens.forEach((g,i)=>{g.visible=true;g.position.copy(home[i]);g.rotation.set(0,0,0)});onSkill({done:[],busy:-1,scattering:true});viewChanged=true}
  function selectSkill(i){if(i<0||i>6||skillDone.has(i)||skillQueue.includes(i)||job?.id===i)return;if(!hasScatter)resetSkills();skillQueue.push(i);onSkill({done:[...skillDone],busy:job?.id??i,queued:skillQueue.slice(),scattering:scatterTime>=0});viewChanged=true}
  function selectNetwork(i){if(!netPaths[i])return;netJob={i,t:0};packet.visible=true;onNetwork(i,false);viewChanged=true}
  function setReport(rows){barItems.forEach((it,i)=>{const row=rows[i];it.g.visible=!!row;it.target=row?Math.max(.055,Number(row.percent)*.022):0;it.g.userData.action.label=row?row.label:'Report';it.b.material=mat(palette[i%palette.length],.7,.11);it.foot.material=mat(0x5a5c4f)});selectedBar=-1;viewChanged=true}
@@ -219,24 +230,24 @@ export function createWorld({canvas,fa,names,onAction,onSkill,onNetwork,onReady,
  function projectTag(pos){let p=pos.clone().project(camera);return {x:(p.x*.5+.5)*w,y:(-.5*p.y+.5)*h,visible:p.z<1&&p.z>-1&&p.x>-1&&p.x<1&&p.y>-1&&p.y<1}}
  function tickSkills(dt){if(scatterTime>=0){scatterTime+=dt;let all=true;tokens.forEach((g,i)=>{const t=clamp((scatterTime-i*.065)/.92,0,1);if(t<1)all=false;const f=ease(t);g.position.copy(home[i]).lerp(scatter[i],f);g.position.y+=Math.sin(t*Math.PI)*(1.12+(i%3)*.24);g.rotation.set(Math.sin(t*Math.PI)*(.5+i*.05),(i-3)*.20+Math.sin(t*Math.PI)*2.8,Math.sin(t*Math.PI)*1.8)});if(all){scatterTime=-1;onSkill({done:[...skillDone],busy:skillQueue[0]??-1,scattering:false});}}
  if(scatterTime>=0)return;
- if(!job&&skillQueue.length){const i=skillQueue.shift();job={id:i,phase:0,t:0,from:robot.position.clone(),tokenFrom:tokens[i].position.clone()};onSkill({done:[...skillDone],busy:i,queued:skillQueue.slice(),scattering:false})}
+ if(!job&&skillQueue.length){robotRoute=[];const i=skillQueue.shift();job={id:i,phase:0,t:0,from:robot.position.clone(),tokenFrom:tokens[i].position.clone()};onSkill({done:[...skillDone],busy:i,queued:skillQueue.slice(),scattering:false})}
  if(!job)return;
  const i=job.id,g=tokens[i],s=scatter[i],d=slotPositions[i],jp=job.phase;
  job.t+=dt;
  if(jp===0){const target=s.clone().add(v(0,0,.55));target.y=.1;robotGoal.copy(target);if(robot.position.distanceTo(target)<.09||job.t>2.7){job.phase=1;job.t=0;job.tokenFrom=g.position.clone()}}
  else if(jp===1){const t=clamp(job.t/.38,0,1);g.position.copy(job.tokenFrom).lerp(robot.position.clone().add(v(.31,.78,.04)),ease(t));arm.rotation.z=-Math.sin(t*Math.PI)*.82;if(t===1){job.phase=2;job.t=0}}
  else if(jp===2){const target=d.clone().add(v(0,0,1.15));target.y=.1;robotGoal.copy(target);g.position.copy(robot.position).add(v(.31,.82,.04));g.rotation.set(0,robot.rotation.y*.25,0);arm.rotation.z=.08;if(robot.position.distanceTo(target)<.10||job.t>3.1){job.phase=3;job.t=0;job.tokenFrom=g.position.clone()}}
- else if(jp===3){const t=clamp(job.t/.48,0,1);g.position.copy(job.tokenFrom).lerp(d,ease(t));g.position.y+=Math.sin(t*Math.PI)*.35;g.rotation.set(0,lerp(g.rotation.y,0,t),0);arm.rotation.z=Math.sin(t*Math.PI)*.35;if(t===1){g.position.copy(d);g.rotation.set(0,0,0);skillDone.add(i);job=null;arm.rotation.z=0;onSkill({done:[...skillDone],busy:-1,queued:skillQueue.slice(),scattering:false});if(!skillQueue.length)robotGoal.copy(robotDest[active])}}
+ else if(jp===3){const t=clamp(job.t/.48,0,1);g.position.copy(job.tokenFrom).lerp(d,ease(t));g.position.y+=Math.sin(t*Math.PI)*.35;g.rotation.set(0,lerp(g.rotation.y,0,t),0);arm.rotation.z=Math.sin(t*Math.PI)*.35;if(t===1){g.position.copy(d);g.rotation.set(0,0,0);skillDone.add(i);job=null;arm.rotation.z=0;onSkill({done:[...skillDone],busy:-1,queued:skillQueue.slice(),scattering:false});if(!skillQueue.length)travelTo(active)}}
  }
  function render(dt,now){if(suspended)return false;animTime+=dt;const m=reduced?1:1-Math.exp(-dt*5.7),tar=focus[active],dist=distance[active]*zoom*(mobile?(active===0?1.42:1.15):1);
  currentTarget.lerp(tar,m);currentDist=lerp(currentDist,dist,m);currentTheta=lerp(currentTheta,theta[active]+orbit,m);currentElev=lerp(currentElev,elev[active]+elevOffset,m);
  const e=currentElev,a=currentTheta;camera.position.copy(currentTarget).add(v(Math.sin(a)*Math.cos(e)*currentDist,Math.sin(e)*currentDist,Math.cos(a)*Math.cos(e)*currentDist));camera.lookAt(currentTarget);camera.updateMatrixWorld();
  tickSkills(dt);
  if(netJob){netJob.t+=dt;const t=clamp(netJob.t/1.1,0,1);packet.position.copy(netPaths[netJob.i].curve.getPointAt(t));packet.visible=true;packet.scale.setScalar(1+Math.sin(t*Math.PI*4)*.1);if(t===1){onNetwork(netJob.i,true);packet.visible=false;netJob=null}}
- const dir=robotGoal.clone().sub(robot.position);if(dir.length()>.025){const step=Math.min(dir.length(),dt*(reduced?30:6.7));robot.position.addScaledVector(dir.normalize(),step);robot.rotation.y=T.MathUtils.lerp(robot.rotation.y,Math.atan2(dir.x,dir.z),Math.min(1,dt*11));}else if(!job){head.rotation.y=reduced?0:Math.sin(animTime*.8)*.16;}
+ const dir=robotGoal.clone().sub(robot.position);if(dir.length()>.025){const step=Math.min(dir.length(),dt*(reduced?30:6.7));robot.position.addScaledVector(dir.normalize(),step);robot.rotation.y=T.MathUtils.lerp(robot.rotation.y,Math.atan2(dir.x,dir.z),Math.min(1,dt*11));}else if(!job){if(robotRoute.length)robotGoal.copy(robotRoute.shift());head.rotation.y=reduced?0:Math.sin(animTime*.8)*.16;}
  barItems.forEach(it=>{it.height=lerp(it.height,it.target,reduced?1:1-Math.exp(-dt*7));it.b.scale.y=Math.max(.035,it.height);it.b.position.y=it.height*.5+.045;});
  const cameraStill=currentTarget.distanceTo(tar)<.02&&Math.abs(currentDist-dist)<.03&&Math.abs(currentTheta-(theta[active]+orbit))<.003;
- renderer.render(scene,camera);if(first){first=false;onReady?.()}return !cameraStill||!!job||skillQueue.length>0||scatterTime>=0||!!netJob||dir.length()>.04||barItems.some(it=>Math.abs(it.height-it.target)>.01)
+ renderer.render(scene,camera);if(first){first=false;onReady?.()}return !cameraStill||!!job||skillQueue.length>0||scatterTime>=0||!!netJob||dir.length()>.04||robotRoute.length>0||barItems.some(it=>Math.abs(it.height-it.target)>.01)
  }
  resize();const ro=new ResizeObserver(resize);ro.observe(canvas);
  const api={setStage,resetSkills,selectSkill,selectNetwork,setReport,chooseBar,chooseBook,theme,resize,hit,projectTag,tagTargets,render,zoomBy,resetView,orbitBy,suspend:v=>{suspended=v;viewChanged=true},getInfo:()=>({revision:T.REVISION,backend:renderer.isSoftwareRenderer?'software':'webgl2',objects:scene.children.length,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls,stage:active,tokens:tokens.filter(x=>x.visible).length,collected:skillDone.size}),setReduced:x=>{reduced=x}};
