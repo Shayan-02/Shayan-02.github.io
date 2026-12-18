@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { SoftwareRenderer } from './software.js';
+import { SoftwareRenderer } from './software.js?v=20261218b';
 
 const W=0xeee7d6,INK=0x272721,CHAR=0x3c3b35,METAL=0x68665c,ORANGE=0xf08b39,AGED=0x9b7856,PAPER=0xe6d7b6,STEEL=0x91938d,BLACK=0x1e201e;
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t);
